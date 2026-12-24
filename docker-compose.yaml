@@ -12,8 +12,8 @@ services:
       - PROXMOX_HOST=${PROXMOX_HOST:?Set PROXMOX_HOST in .env (the Proxmox host or IP)}
       - PROXMOX_PORT=${PROXMOX_PORT:-8006}
       - PROXMOX_USER=${PROXMOX_USER}
-      - PROXMOX_TOKEN_NAME=${PROXMOX_TOKEN_NAME}
-      - PROXMOX_TOKEN_VALUE=${PROXMOX_TOKEN_VALUE}
+      - PROXMOX_TOKEN_ID=${PROXMOX_TOKEN_ID:-${PROXMOX_TOKEN_NAME:-}}
+      - PROXMOX_TOKEN_SECRET=${PROXMOX_TOKEN_SECRET:-${PROXMOX_TOKEN_VALUE:-}}
       # TLS (required since 3.0): set PROXMOX_TLS_FINGERPRINT in .env, or mount the cluster CA
       # (see volumes below) and uncomment PROXMOX_CA_BUNDLE. env_file passes the others through.
       # - PROXMOX_CA_BUNDLE=/certs/pve-root-ca.pem

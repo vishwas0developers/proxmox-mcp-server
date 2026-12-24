@@ -23,8 +23,8 @@
         "parameters": {
           "PROXMOX_HOST": "Proxmox server hostname or IP address",
           "PROXMOX_USER": "Username (e.g., root@pam)",
-          "PROXMOX_TOKEN_NAME": "API token name",
-          "PROXMOX_TOKEN_VALUE": "API token secret value"
+          "PROXMOX_TOKEN_ID": "API token ID: user@realm!name or just the name",
+          "PROXMOX_TOKEN_SECRET": "API token secret value"
         }
       },
       {

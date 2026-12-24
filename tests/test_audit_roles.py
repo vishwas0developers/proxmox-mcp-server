@@ -1,6 +1,12 @@
 """Per-token roles over HTTP, and the audit log."""
 
 import json
+import os
+import subprocess
+import sys
+import threading
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
@@ -92,6 +98,126 @@ def test_record_appends_json_lines(tmp_path):
 def test_record_never_raises(tmp_path, capsys):
     audit.record({"tool": "x"}, str(tmp_path / "missing-dir" / "audit.jsonl"))
     assert "Audit log write failed" in capsys.readouterr().err
+
+
+# --- rotation and retention ---
+
+
+def dated(days_ago, stem="audit", suffix=".jsonl"):
+    return f"{stem}-{datetime.now(timezone.utc).date() - timedelta(days=days_ago)}{suffix}"
+
+
+def test_keep_days_writes_a_daily_file_and_deletes_only_old_ones(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "AUDIT_KEEP_DAYS", 7)
+    old = [dated(8), dated(400)]
+    kept = [
+        dated(7),
+        dated(1),
+        "audit.jsonl",
+        "audit-2000-13-45.jsonl",  # not a date
+        "audit-2000-01-01.jsonl.bak",
+        "audit-2000-01-01.log",
+        "audit-extra-2000-01-01.jsonl",
+        "xaudit-2000-01-01.jsonl",
+        "notes.txt",
+    ]
+    for name in old + kept:
+        (tmp_path / name).write_text("x")
+    (tmp_path / "audit-2000-01-01.jsonl").mkdir()
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "audit-2000-01-01.jsonl").write_text("x")
+
+    audit.record({"tool": "start_vm"}, str(tmp_path / "audit.jsonl"))
+
+    names = {p.name for p in tmp_path.iterdir()}
+    assert names == {*kept, dated(0), "audit-2000-01-01.jsonl", "sub"}
+    assert (tmp_path / "sub" / "audit-2000-01-01.jsonl").exists()
+    assert json.loads((tmp_path / dated(0)).read_text())["tool"] == "start_vm"
+    assert (tmp_path / "audit.jsonl").read_text() == "x"
+
+    (tmp_path / dated(9)).write_text("x")
+    audit.record({"tool": "stop_vm"}, str(tmp_path / "audit.jsonl"))  # same day: no second sweep
+    assert (tmp_path / dated(9)).exists()
+
+
+def test_without_keep_days_one_file_and_nothing_deleted(tmp_path):
+    assert audit.AUDIT_KEEP_DAYS is None
+    (tmp_path / dated(400)).write_text("x")
+    audit.record({"tool": "start_vm"}, str(tmp_path / "audit.jsonl"))
+    assert {p.name for p in tmp_path.iterdir()} == {"audit.jsonl", dated(400)}
+
+
+def test_record_survives_a_failing_delete(tmp_path, monkeypatch):
+    def locked(self, missing_ok=False):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(audit, "AUDIT_KEEP_DAYS", 1)
+    (tmp_path / dated(5)).write_text("x")
+    monkeypatch.setattr(Path, "unlink", locked)
+    audit.record({"tool": "start_vm"}, str(tmp_path / "audit.jsonl"))
+    assert (tmp_path / dated(5)).exists() and (tmp_path / dated(0)).exists()
+
+
+def test_concurrent_threads_write_whole_lines(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "AUDIT_KEEP_DAYS", 1)
+    log = str(tmp_path / "audit.jsonl")
+
+    def write():
+        for _ in range(50):
+            audit.record({"tool": "x", "pad": "p" * 20000}, log)
+
+    threads = [threading.Thread(target=write) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    lines = (tmp_path / dated(0)).read_text().splitlines()
+    assert len(lines) == 200 and all(json.loads(line)["tool"] == "x" for line in lines)
+
+
+def test_concurrent_processes_lose_no_lines(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    script = (
+        "import sys\nfrom proxmox_mcp import audit\n"
+        "for i in range(200): audit.record({'p': sys.argv[2], 'i': i, 'pad': 'x' * 2000}, sys.argv[1])"
+    )
+    env = {**os.environ, "PROXMOX_DOTENV": "0"}
+    procs = [subprocess.Popen([sys.executable, "-c", script, str(log), str(p)], env=env) for p in range(4)]
+    assert [p.wait(timeout=60) for p in procs] == [0, 0, 0, 0]
+    entries = [json.loads(line) for line in log.read_text().splitlines()]
+    assert len({(e["p"], e["i"]) for e in entries}) == len(entries) == 800
+
+
+def test_record_writes_when_the_lock_fails(tmp_path, monkeypatch):
+    if sys.platform != "win32":
+        pytest.skip("Windows lock")
+    monkeypatch.setattr(audit, "_lock_file", lambda fd: False)
+    audit.record({"tool": "x"}, str(tmp_path / "audit.jsonl"))
+    assert json.loads((tmp_path / "audit.jsonl").read_text())["tool"] == "x"
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "1.5", "week", "\u00b2"])
+def test_bad_keep_days(value):
+    with pytest.raises(ValueError, match="PROXMOX_AUDIT_KEEP_DAYS"):
+        audit.parse_keep_days(value)
+
+
+def test_keep_days_unset_or_valid():
+    assert audit.parse_keep_days(None) is None and audit.parse_keep_days(" ") is None
+    assert audit.parse_keep_days("30") == 30
+
+
+@pytest.mark.parametrize("value,code", [("soon", 1), ("14", 0)])
+def test_keep_days_at_startup(value, code):
+    env = {**os.environ, "PROXMOX_DOTENV": "0", "PROXMOX_HOST": "pve.test"}
+    env.update(PROXMOX_AUDIT_KEEP_DAYS=value, PROXMOX_AUDIT_LOG="audit.jsonl", PYTHONIOENCODING="utf-8")
+    script = "from proxmox_mcp import server; print(server.startup_summary())"
+    r = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == code, r.stderr
+    if code:
+        assert "Error: PROXMOX_AUDIT_KEEP_DAYS" in r.stderr and "Traceback" not in r.stderr
+    else:
+        assert "kept 14 days" in r.stdout
 
 
 # --- through the server ---
@@ -211,3 +337,89 @@ def test_roles_over_http(env):
         rpc(client, h, "tools/call", {"name": "start_vm", "arguments": {"node": "pve", "vmid": 101}})
     entries = audit_lines(log)
     assert [(e["who"], e["via"], e["outcome"]) for e in entries] == [("grafana", "http", "refused"), ("ci", "http", "ok")]
+
+
+S3 = "s3cret-value"
+
+
+@pytest.mark.parametrize(
+    "tool,args,field",
+    [
+        ("add_tfa", {"userid": "bob@pve", "type": "totp", "totp": S3}, "totp"),
+        ("add_tfa", {"userid": "bob@pve", "type": "u2f", "challenge": S3}, "challenge"),
+        ("create_user", {"userid": "bob@pve", "keys": S3}, "keys"),
+        ("update_user", {"userid": "bob@pve", "keys": S3}, "keys"),
+        ("create_auth_domain", {"realm": "oid", "type": "openid", "client-key": S3}, "client-key"),
+        ("create_container", {"node": "pve", "vmid": 101, "ostemplate": "local:vztmpl/x", "env": [f"A={S3}"]}, "env"),
+        ("vm_agent_exec", {"node": "pve", "vmid": 101, "command": "login", "args": ["-p", S3]}, "args"),
+        ("create_webhook_endpoint", {"name": "w", "url": "http://h", "method": "POST", "body": S3}, "body"),
+        ("create_storage", {"storage": "s", "type": "pbs", "encryption-key": S3}, "encryption-key"),
+    ],
+)
+async def test_new_secret_fields_are_masked(env, tool, args, field):
+    fake, log = env
+    result = await server.call_tool(tool, {**args, "dry_run": True})
+    entry = audit_lines(log)[0]
+    assert entry["args"][field] == "***"
+    assert S3 not in log.read_text()
+    assert [c for c in fake.calls if c[0] != "GET"] == []
+    if not result.is_error:  # the preview the client gets is masked too
+        assert entry["outcome"] == "dry_run"
+
+
+def test_url_credentials_are_masked_and_public_keys_are_not():
+    args = {
+        "http_proxy": "http://bob:hunter2@proxy:3128",
+        "list": ["https://tok@h/x?a=1", "http://u:p@ss@h"],
+        "url": "https://example.com/a@b",
+        "description": "mail bob@example.com",
+        "ssh-public-keys": "ssh-ed25519 AAAA a@b",
+        "ssh_public_keys": "ssh-ed25519 AAAA",
+        "sshkeys": "ssh-ed25519 AAAA",
+        "master_key": "k",
+        "hmac": "h",
+    }
+    assert audit.redact(args) == {
+        **args,
+        "http_proxy": "http://***@proxy:3128",
+        "list": ["https://***@h/x?a=1", "http://***@h"],
+        "master_key": "***",
+        "hmac": "***",
+    }
+
+
+async def test_error_is_scrubbed_in_the_log_only(env, monkeypatch):
+    fake, log = env
+
+    async def echo(path, data=None):
+        raise RuntimeError("bad hunter2hunter2, proxy http://bob:pr0xypass@h, pr0xypass, nested-one, pve")
+
+    monkeypatch.setattr(fake, "put", echo)
+    monkeypatch.setattr(fake, "post", echo)
+    result = await server.call_tool("change_user_password", {"userid": "bob@pve", "password": "hunter2hunter2"})
+    assert "hunter2hunter2" in result.content[0].text  # the client's text is unchanged
+    await server.call_tool(
+        "set_cluster_options", {"http_proxy": "http://bob:pr0xypass@h", "api_key": {"k": ["nested-one", "pve"]}}
+    )
+    first, second = audit_lines(log)
+    assert first["error"].startswith("bad ***, proxy http://***@h")
+    assert "hunter2" not in first["error"]
+    assert "pr0xypass" not in json.dumps(second) and "nested-one" not in json.dumps(second)
+
+
+def test_scrub_masks_the_value_of_an_env_pair():
+    masked: list[str] = []
+    audit.redact({"env": ["DB_PASSWORD=hunter2hunter2", "A=1"]}, "create_container", masked)
+    assert audit.scrub("bad value hunter2hunter2 (1)", masked) == "bad value *** (1)"
+
+
+def test_scrub_keeps_short_words():
+    assert audit.scrub("pve said abcd", ["pve", "abcd"]) == "pve said ***"
+
+
+async def test_dry_run_entry(env):
+    fake, log = env
+    await server.call_tool("dry_run", {"tool": "start_vm", "arguments": {"node": "pve", "vmid": 101}})
+    entry = audit_lines(log)[0]
+    assert entry["ts"] and entry["tool"] == "start_vm" and entry["outcome"] == "dry_run"
+    assert entry["args"] == {"node": "pve", "vmid": 101, "dry_run": True}

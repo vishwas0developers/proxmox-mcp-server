@@ -6,7 +6,14 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+- `PROXMOX_AUDIT_KEEP_DAYS`: the audit log goes to one file per UTC day, and files older than that
+  many days are deleted. Unset, it stays one file that is never deleted.
+
 ### Changed
+- The API token settings are now `PROXMOX_TOKEN_ID` (the full ID, `user@realm!name`, or just the
+  name) and `PROXMOX_TOKEN_SECRET`. `PROXMOX_TOKEN_NAME` and `PROXMOX_TOKEN_VALUE` still work
+  when neither new one is set; the two pairs are never mixed.
 - **New project site.** https://ry-ops.github.io/proxmox-mcp-server/ is rebuilt in the ry-ops.dev
   style, with the ry-ops mark and links to ry-ops.dev: animated SVG art (it follows light and dark
   mode and stops for reduced motion or the page's pause button), a section per README topic with
@@ -29,6 +36,17 @@ All notable changes to this project are documented here. The format is based on
   start point and keep the newest N itself. It refuses `since` with `startcursor`, which Proxmox
   answers the same way.
 - Any other 2xx reply with an empty body is reported as such, not as a JSON parse error.
+
+### Security
+- `PROXMOX_NO_DELETE`, `PROXMOX_NO_GUEST_EXEC`, `PROXMOX_NO_SECRETS`, `PROXMOX_NO_POWER`,
+  `PROXMOX_AUDIT_LOG`, `PROXMOX_AUDIT_READS` and `PROXMOX_WAIT_TIMEOUT` were ignored when set only
+  in `.env`, so the switches were off and nothing was logged. `.env` is now loaded before anything
+  reads a setting.
+- On Windows, several server processes writing one audit log lost lines; each write is now locked.
+- The audit log and dry-run previews now mask TOTP secrets and challenges, TFA keys, the OpenID
+  client key and other private `*-key` fields, container `env`, guest-agent command arguments,
+  webhook bodies and `user:password` in URLs. Secrets masked in a call's arguments are also masked
+  in its logged error. Free-text fields (description, comment) are still logged as written.
 
 ## [3.1.3] - 2026-12-09
 

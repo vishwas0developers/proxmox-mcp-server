@@ -39,10 +39,10 @@ SETTINGS: list[tuple[str, str, dict]] = [
         "type": "string", "title": "User",
         "description": "Include the realm: root@pam, not root (or mcp@pve for a Proxmox VE user)",
         "required": True}),
-    ("proxmox_token_name", "PROXMOX_TOKEN_NAME", {
-        "type": "string", "title": "API token name",
-        "description": "The token ID after the !, e.g. mcp for root@pam!mcp", "required": True}),
-    ("proxmox_token_value", "PROXMOX_TOKEN_VALUE", {
+    ("proxmox_token_name", "PROXMOX_TOKEN_ID", {
+        "type": "string", "title": "API token ID",
+        "description": "root@pam!mcp as Proxmox shows it, or just the name mcp", "required": True}),
+    ("proxmox_token_value", "PROXMOX_TOKEN_SECRET", {
         "type": "string", "title": "API token secret", "description": "The token's secret (a UUID)",
         "sensitive": True, "required": True}),
     ("proxmox_tls_fingerprint", "PROXMOX_TLS_FINGERPRINT", {

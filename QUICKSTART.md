@@ -45,8 +45,8 @@ Add this configuration (replace values with yours):
       "env": {
         "PROXMOX_HOST": "192.168.1.100",
         "PROXMOX_USER": "root@pam",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "your-token-value-here"
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "your-token-value-here"
       }
     }
   }
@@ -135,11 +135,11 @@ Before configuring Claude, test your credentials:
 # Set variables
 export PROXMOX_HOST="192.168.1.100"
 export PROXMOX_USER="root@pam"
-export PROXMOX_TOKEN_NAME="automation"
-export PROXMOX_TOKEN_VALUE="your-token-here"
+export PROXMOX_TOKEN_ID="automation"
+export PROXMOX_TOKEN_SECRET="your-token-here"
 
 # Test with curl
-curl -k -H "Authorization: PVEAPIToken=${PROXMOX_USER}!${PROXMOX_TOKEN_NAME}=${PROXMOX_TOKEN_VALUE}" \
+curl -k -H "Authorization: PVEAPIToken=${PROXMOX_USER}!${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}" \
   https://${PROXMOX_HOST}:8006/api2/json/nodes
 ```
 

@@ -139,8 +139,8 @@ PROXMOX_USER=root@pam
 PROXMOX_PORT=8006
 
 # Authentication Method 1: API Token (Recommended)
-PROXMOX_TOKEN_NAME=automation
-PROXMOX_TOKEN_VALUE=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+PROXMOX_TOKEN_ID=automation
+PROXMOX_TOKEN_SECRET=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 
 # Authentication Method 2: Password (Alternative)
 # PROXMOX_PASSWORD=your-secure-password
@@ -225,8 +225,8 @@ echo ""
 echo "2. Set environment variables:"
 echo "   ${GREEN}export PROXMOX_HOST='your-proxmox-host'${NC}"
 echo "   ${GREEN}export PROXMOX_USER='root@pam'${NC}"
-echo "   ${GREEN}export PROXMOX_TOKEN_NAME='automation'${NC}"
-echo "   ${GREEN}export PROXMOX_TOKEN_VALUE='your-token-value'${NC}"
+echo "   ${GREEN}export PROXMOX_TOKEN_ID='automation'${NC}"
+echo "   ${GREEN}export PROXMOX_TOKEN_SECRET='your-token-value'${NC}"
 echo ""
 echo "3. Test the connection:"
 if [ -f "test-connection.sh" ]; then
@@ -248,8 +248,8 @@ echo "         \"args\": [\"--directory\", \"$(pwd)\", \"run\", \"proxmox-mcp-se
 echo '         "env": {'
 echo '           "PROXMOX_HOST": "your-host",'
 echo '           "PROXMOX_USER": "root@pam",'
-echo '           "PROXMOX_TOKEN_NAME": "automation",'
-echo '           "PROXMOX_TOKEN_VALUE": "your-token"'
+echo '           "PROXMOX_TOKEN_ID": "automation",'
+echo '           "PROXMOX_TOKEN_SECRET": "your-token"'
 echo '         }'
 echo '       }'
 echo '     }'

@@ -6,8 +6,9 @@ Configuration (environment variables). Set PROXMOX_HOST, PDM_HOST, or both:
     PROXMOX_HOST        Proxmox VE hostname or IP
     PROXMOX_PORT        API port (default: 8006)
     PROXMOX_USER        Username (e.g. root@pam) (required)
-    PROXMOX_TOKEN_NAME  API token name (required if no password)
-    PROXMOX_TOKEN_VALUE API token value (required if no password)
+    PROXMOX_TOKEN_ID    API token ID, user@realm!name or just name (required if no password)
+    PROXMOX_TOKEN_SECRET  API token secret (required if no password)
+                        Legacy PROXMOX_TOKEN_NAME/PROXMOX_TOKEN_VALUE still work if neither is set.
     PROXMOX_PASSWORD    Password (alternative to token auth)
     PROXMOX_TLS_FINGERPRINT  Trust only the node certificate with this SHA-256 fingerprint
     PROXMOX_CA_BUNDLE   CA file to verify the Proxmox certificate against, e.g. pve-root-ca.pem
@@ -24,6 +25,7 @@ Configuration (environment variables). Set PROXMOX_HOST, PDM_HOST, or both:
     PROXMOX_WAIT_TIMEOUT     Seconds a `wait` lasts before returning (default: 900)
     PROXMOX_AUDIT_LOG        File (or "stderr") for a JSON-lines log of every write call
     PROXMOX_AUDIT_READS      Log read calls too (default: false)
+    PROXMOX_AUDIT_KEEP_DAYS  Daily audit files, deleted after this many days (default: one file, kept)
     PDM_HOST, PDM_PORT, PDM_TOKEN_ID, PDM_TOKEN_SECRET, PDM_CA_BUNDLE, PDM_TLS_NAME, PDM_VERIFY_SSL,
     PDM_TLS_FINGERPRINT, PDM_INSECURE_TLS
                              Proxmox Datacenter Manager; loads the `pdm` toolset (see pdm_client.py)
@@ -109,6 +111,7 @@ try:
     PDM_PROTECTED = guards.parse_pdm_protected(os.getenv("PDM_PROTECTED_GUESTS"))
     DENIED = registry.parse_deny(os.getenv("PROXMOX_DENY_TOOLS"))
     GATED = gates.hidden(registry.all_tool_names())
+    audit.AUDIT_KEEP_DAYS = audit.parse_keep_days(os.getenv("PROXMOX_AUDIT_KEEP_DAYS"))
 except ValueError as e:
     print(f"Error: {e}", file=sys.stderr)
     sys.exit(1)
@@ -139,6 +142,8 @@ def startup_summary() -> str:
         scope += f", {sum(len(v) for v in PDM_PROTECTED.values())} protected PDM guests"
     if audit.enabled():
         scope += f", audit log: {audit.AUDIT_LOG}"
+        if audit.AUDIT_KEEP_DAYS and audit.AUDIT_LOG != "stderr":
+            scope += f" (daily files, kept {audit.AUDIT_KEEP_DAYS} days)"
     return f"Tools: {len(ALL_TOOLS)} ({scope})"
 
 
@@ -238,11 +243,12 @@ async def call_tool(name: str, arguments: Any, who: auth.Principal = auth.STDIO)
         name = str(args.get("tool") or "")
         inner = args.get("arguments") or {}
         args = {**inner, "dry_run": True} if isinstance(inner, dict) else {"dry_run": True}
+    masked: list[str] = []  # secrets in the arguments, to keep out of the logged error too
     entry: dict[str, Any] = {
         "who": who.name,
         "via": _via(who),
         "tool": name,
-        "args": audit.redact(args, name),
+        "args": audit.redact(args, name, masked),
     }
     failed = False
     report = untrusted.Report()
@@ -294,6 +300,8 @@ async def call_tool(name: str, arguments: Any, who: auth.Principal = auth.STDIO)
         text = _dump({"error": entry["error"], "tool": name})
     if audit.enabled() and (audit.AUDIT_READS or not registry.is_read_only(name)):
         entry["ms"] = round((time.monotonic() - started) * 1000)
+        if "error" in entry:
+            entry["error"] = audit.scrub(entry["error"], masked)
         audit.record(entry)
     content = [TextContent(type="text", text=text)]
     note = None if failed else untrusted.notice(report)

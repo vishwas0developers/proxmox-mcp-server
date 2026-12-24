@@ -103,8 +103,8 @@ git clone https://github.com/ry-ops/proxmox-mcp-server && cd proxmox-mcp-server
 
 export PROXMOX_HOST="192.168.1.100"
 export PROXMOX_USER="root@pam"
-export PROXMOX_TOKEN_NAME="automation"
-export PROXMOX_TOKEN_VALUE="your-token-here"
+export PROXMOX_TOKEN_ID="automation"
+export PROXMOX_TOKEN_SECRET="your-token-here"
 export PROXMOX_TLS_FINGERPRINT="AB:CD:…"           # node > System > Certificates; see TLS below
 ./test-connection.sh                                # checks TLS, connection, auth and permissions
 ```
@@ -141,8 +141,8 @@ Images are signed with Sigstore and carry build provenance and an SBOM. [SECURIT
       "env": {
         "PROXMOX_HOST": "192.168.1.100",
         "PROXMOX_USER": "root@pam",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "your-token-value-here",
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "your-token-value-here",
         "PROXMOX_TLS_FINGERPRINT": "AB:CD:…"
       }
     }
@@ -182,13 +182,13 @@ Use the **absolute** path to your clone.
     "proxmox": {
       "command": "docker",
       "args": ["run", "-i", "--rm",
-        "-e", "PROXMOX_HOST", "-e", "PROXMOX_USER", "-e", "PROXMOX_TOKEN_NAME", "-e", "PROXMOX_TOKEN_VALUE", "-e", "PROXMOX_TLS_FINGERPRINT",
+        "-e", "PROXMOX_HOST", "-e", "PROXMOX_USER", "-e", "PROXMOX_TOKEN_ID", "-e", "PROXMOX_TOKEN_SECRET", "-e", "PROXMOX_TLS_FINGERPRINT",
         "ghcr.io/ry-ops/proxmox-mcp-server:latest"],
       "env": {
         "PROXMOX_HOST": "192.168.1.100",
         "PROXMOX_USER": "root@pam",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "your-token-value-here",
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "your-token-value-here",
         "PROXMOX_TLS_FINGERPRINT": "AB:CD:…"
       }
     }
@@ -203,7 +203,7 @@ Use the **absolute** path to your clone.
 ```bash
 claude mcp add proxmox \
   -e PROXMOX_HOST=192.168.1.100 -e PROXMOX_USER=root@pam \
-  -e PROXMOX_TOKEN_NAME=automation -e PROXMOX_TOKEN_VALUE=your-token-value-here \
+  -e PROXMOX_TOKEN_ID=automation -e PROXMOX_TOKEN_SECRET=your-token-value-here \
   -e PROXMOX_TLS_FINGERPRINT=AB:CD:… \
   -- uv --directory /absolute/path/to/proxmox-mcp-server run proxmox-mcp-server
 ```
@@ -481,7 +481,7 @@ Images are signed keylessly with Sigstore and carry build provenance and an SBOM
 
 ## 🔧 Configuration
 
-Set `PROXMOX_HOST`, `PROXMOX_USER`, a token (`PROXMOX_TOKEN_NAME` and `PROXMOX_TOKEN_VALUE`) or `PROXMOX_PASSWORD`, and a TLS setting. Everything else is optional. **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** lists every setting and covers:
+Set `PROXMOX_HOST`, `PROXMOX_USER`, a token (`PROXMOX_TOKEN_ID` and `PROXMOX_TOKEN_SECRET`) or `PROXMOX_PASSWORD`, and a TLS setting. Everything else is optional. **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** lists every setting and covers:
 
 - **Toolsets:** `PROXMOX_TOOLSETS=nodes,qemu,lxc,storage` loads only the areas you use.
 - **Several clusters:** one server per cluster, each with its own credentials and limits.

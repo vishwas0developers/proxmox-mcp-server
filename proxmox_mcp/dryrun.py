@@ -74,18 +74,19 @@ class DryRunClient:
         current = current.get("data") if isinstance(current, dict) else None
         if not isinstance(current, dict):
             return None
-        current = audit.redact(current, self._tool)
+        old = audit.redact(current, self._tool)
         new = audit.redact(dict(params), self._tool)
         changes: dict[str, Any] = {}
-        for key, value in new.items():
+        for key, value in params.items():
             if key in ("delete", "digest", "revert"):
                 continue
             before = current.get(key)
+            # compared unredacted: two different secrets both read "***"
             if before is None or _norm(before) != _norm(value):
-                changes[key] = {"from": before, "to": value}
-        for key in _split(new.get("delete")):
+                changes[key] = {"from": old.get(key), "to": new[key]}
+        for key in _split(params.get("delete")):
             if key in current:
-                changes[key] = {"from": current[key], "to": None}
+                changes[key] = {"from": old[key], "to": None}
         return changes
 
     # --- the ProxmoxClient interface ---

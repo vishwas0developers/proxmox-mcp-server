@@ -28,7 +28,11 @@ While any guest is protected, bulk start, stop and migrate need an explicit `vms
 
 ## Audit log
 
-`PROXMOX_AUDIT_LOG=/var/log/proxmox-mcp.jsonl` (or `stderr`) writes one JSON line per write call: the time, the client, the tool, its arguments and the outcome (`ok`, `error`, `refused` or `dry_run`). `PROXMOX_AUDIT_READS=true` logs reads too. Secret-looking arguments are written as `***`, and a failure to write the log never fails the call.
+`PROXMOX_AUDIT_LOG=/var/log/proxmox-mcp.jsonl` (or `stderr`) writes one JSON line per write call: the time, the client, the tool, its arguments and the outcome (`ok`, `error`, `refused` or `dry_run`). `PROXMOX_AUDIT_READS=true` logs reads too. A failure to write the log never fails the call.
+
+**Rotation and retention.** By default it is one file that is never deleted. With `PROXMOX_AUDIT_KEEP_DAYS=30`, each UTC day gets its own file beside the one you named (`audit.jsonl` becomes `audit-2026-01-31.jsonl`), and on its first write of a day the server deletes the daily files dated more than 30 days before today. Only files named `<name>-YYYY-MM-DD<ext>` are touched, and nothing is renamed. It has no effect with `stderr`.
+
+**Redaction.** Secret-looking arguments are written as `***`, as are TFA secrets and keys, private keys such as `encryption-key` and `client-key`, container `env`, guest-agent command arguments, webhook headers and bodies, and the `user:password` part of any URL (SSH public keys stay readable). Values masked in the arguments are also masked in the logged error, if they are 4 characters or longer. Free-text fields such as `description` and `comment` are logged as written, so don't put secrets in them.
 
 ## 🧪 Try a change first: `dry_run`
 

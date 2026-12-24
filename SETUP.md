@@ -83,8 +83,8 @@ The MCP server supports two authentication methods:
 ```bash
 export PROXMOX_HOST="192.168.1.100"
 export PROXMOX_USER="root@pam"
-export PROXMOX_TOKEN_NAME="automation"
-export PROXMOX_TOKEN_VALUE="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+export PROXMOX_TOKEN_ID="automation"
+export PROXMOX_TOKEN_SECRET="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ```
 
 ### Verify Token Creation
@@ -251,8 +251,8 @@ Run the connection test script:
 ```bash
 export PROXMOX_HOST="192.168.1.100"
 export PROXMOX_USER="root@pam"
-export PROXMOX_TOKEN_NAME="automation"
-export PROXMOX_TOKEN_VALUE="your-token-secret"
+export PROXMOX_TOKEN_ID="automation"
+export PROXMOX_TOKEN_SECRET="your-token-secret"
 
 ./test-connection.sh
 ```
@@ -684,8 +684,8 @@ Using API token:
 ```bash
 export PROXMOX_HOST="192.168.1.100"
 export PROXMOX_USER="mcp-api@pve"
-export PROXMOX_TOKEN_NAME="automation"
-export PROXMOX_TOKEN_VALUE="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+export PROXMOX_TOKEN_ID="automation"
+export PROXMOX_TOKEN_SECRET="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 ```
 
 ## Step 5B: Use Password Authentication (Alternative)
@@ -747,8 +747,8 @@ Edit your Claude Desktop configuration file:
       "env": {
         "PROXMOX_HOST": "192.168.1.100",
         "PROXMOX_USER": "mcp-api@pve",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
         "PROXMOX_TLS_FINGERPRINT": "AB:CD:...:EF"
       }
     }
@@ -950,8 +950,8 @@ You can configure multiple Proxmox servers:
       "env": {
         "PROXMOX_HOST": "proxmox-prod.example.com",
         "PROXMOX_USER": "mcp-api@pve",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "token-value-1"
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "token-value-1"
       }
     },
     "proxmox-dev": {
@@ -960,8 +960,8 @@ You can configure multiple Proxmox servers:
       "env": {
         "PROXMOX_HOST": "proxmox-dev.example.com",
         "PROXMOX_USER": "mcp-api@pve",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "token-value-2"
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "token-value-2"
       }
     }
   }

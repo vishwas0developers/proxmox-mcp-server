@@ -12,7 +12,9 @@
 # Required Environment Variables:
 #   PROXMOX_HOST - Proxmox server hostname/IP
 #   PROXMOX_USER - Username with realm (e.g., root@pam)
-#   PROXMOX_TOKEN_NAME + PROXMOX_TOKEN_VALUE (or PROXMOX_PASSWORD)
+#   PROXMOX_TOKEN_ID + PROXMOX_TOKEN_SECRET (or PROXMOX_PASSWORD)
+#   PROXMOX_TOKEN_ID is the full ID (user@realm!name) or just the name.
+#   The legacy PROXMOX_TOKEN_NAME + PROXMOX_TOKEN_VALUE work if neither new one is set.
 # ========================================
 
 set -e
@@ -82,17 +84,28 @@ fi
 PROXMOX_PORT="${PROXMOX_PORT:-8006}"
 print_success "PROXMOX_PORT: $PROXMOX_PORT"
 
-# Check authentication method
-if [ -n "$PROXMOX_TOKEN_NAME" ] && [ -n "$PROXMOX_TOKEN_VALUE" ]; then
+# Check authentication method. One pair, never mixed: new names if either is set, else legacy.
+if [ -z "${PROXMOX_TOKEN_ID:-}${PROXMOX_TOKEN_SECRET:-}" ]; then
+    PROXMOX_TOKEN_ID="${PROXMOX_TOKEN_NAME:-}"
+    PROXMOX_TOKEN_SECRET="${PROXMOX_TOKEN_VALUE:-}"
+fi
+TOKEN_NAME="${PROXMOX_TOKEN_ID#"${PROXMOX_USER}!"}"
+
+if [ -n "$TOKEN_NAME" ] && [ -n "$PROXMOX_TOKEN_SECRET" ]; then
     AUTH_METHOD="token"
-    print_success "Authentication: API Token ($PROXMOX_TOKEN_NAME)"
+    if [[ "$TOKEN_NAME" == *'!'* || "$TOKEN_NAME" == *@* || "$TOKEN_NAME" == *=* ]]; then
+        print_error "PROXMOX_TOKEN_ID must be ${PROXMOX_USER}!<name> or just <name>"
+        MISSING_VARS=1
+    else
+        print_success "Authentication: API Token ($TOKEN_NAME)"
+    fi
 elif [ -n "$PROXMOX_PASSWORD" ]; then
     AUTH_METHOD="password"
     print_success "Authentication: Password"
 else
     print_error "No authentication method configured"
     echo "   Set either:"
-    echo "   - PROXMOX_TOKEN_NAME and PROXMOX_TOKEN_VALUE"
+    echo "   - PROXMOX_TOKEN_ID and PROXMOX_TOKEN_SECRET"
     echo "   - PROXMOX_PASSWORD"
     MISSING_VARS=1
 fi
@@ -104,8 +117,8 @@ if [ $MISSING_VARS -eq 1 ]; then
     echo "Example setup:"
     echo "  export PROXMOX_HOST='192.168.1.100'"
     echo "  export PROXMOX_USER='root@pam'"
-    echo "  export PROXMOX_TOKEN_NAME='automation'"
-    echo "  export PROXMOX_TOKEN_VALUE='xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'"
+    echo "  export PROXMOX_TOKEN_ID='root@pam!automation'"
+    echo "  export PROXMOX_TOKEN_SECRET='xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'"
     echo ""
     exit 1
 fi
@@ -182,7 +195,7 @@ if [ "$AUTH_METHOD" = "token" ]; then
     # Test token authentication
     print_info "Testing API token authentication"
     
-    AUTH_HEADER="Authorization: PVEAPIToken=${PROXMOX_USER}!${PROXMOX_TOKEN_NAME}=${PROXMOX_TOKEN_VALUE}"
+    AUTH_HEADER="Authorization: PVEAPIToken=${PROXMOX_USER}!${TOKEN_NAME}=${PROXMOX_TOKEN_SECRET}"
     RESULT=$(curl "${CURL_TLS[@]}" -s --max-time 10 -H "$AUTH_HEADER" \
         "https://${PROXMOX_HOST}:${PROXMOX_PORT}/api2/json/access/permissions" 2>/dev/null)
     
@@ -426,8 +439,8 @@ echo "           \"PROXMOX_PORT\": \"${PROXMOX_PORT}\","
 echo "           \"PROXMOX_USER\": \"${PROXMOX_USER}\","
 
 if [ "$AUTH_METHOD" = "token" ]; then
-    echo "           \"PROXMOX_TOKEN_NAME\": \"${PROXMOX_TOKEN_NAME}\","
-    echo "           \"PROXMOX_TOKEN_VALUE\": \"${PROXMOX_TOKEN_VALUE}\""
+    echo "           \"PROXMOX_TOKEN_ID\": \"${PROXMOX_USER}!${TOKEN_NAME}\","
+    echo "           \"PROXMOX_TOKEN_SECRET\": \"your-token-secret\""
 else
     echo "           \"PROXMOX_PASSWORD\": \"${PROXMOX_PASSWORD}\""
 fi

@@ -11,22 +11,24 @@ import time
 from typing import Any
 
 import httpx
-from dotenv import load_dotenv
 
 from . import gates, tlspin
-
-# Load .env before reading the settings below; they are read once, at import time. python-dotenv
-# looks for it upward from this package's folder, so a clone's .env applies wherever the server
-# is started from. PROXMOX_DOTENV=0 skips it: the environment alone configures the server (the
-# test suite and the lab smoke test use it, so a developer's real .env can't leak in).
-if os.getenv("PROXMOX_DOTENV", "1").strip().lower() not in ("0", "false", "no", "off"):
-    load_dotenv()
 
 PROXMOX_HOST = os.getenv("PROXMOX_HOST", "")
 PROXMOX_PORT = os.getenv("PROXMOX_PORT", "8006")
 PROXMOX_USER = os.getenv("PROXMOX_USER", "")
-PROXMOX_TOKEN_NAME = os.getenv("PROXMOX_TOKEN_NAME", "")
-PROXMOX_TOKEN_VALUE = os.getenv("PROXMOX_TOKEN_VALUE", "")
+# The token comes from one pair, never mixed: PROXMOX_TOKEN_ID/SECRET if either is set, else the
+# legacy PROXMOX_TOKEN_NAME/VALUE.
+_token_id = os.getenv("PROXMOX_TOKEN_ID", "")
+_token_secret = os.getenv("PROXMOX_TOKEN_SECRET", "")
+_TOKEN_ID_SETTING = "PROXMOX_TOKEN_ID" if _token_id or _token_secret else "PROXMOX_TOKEN_NAME"
+if _TOKEN_ID_SETTING == "PROXMOX_TOKEN_ID":
+    # The full ID as Proxmox shows it (user@realm!name) or just the name.
+    PROXMOX_TOKEN_NAME = _token_id.removeprefix(f"{PROXMOX_USER}!")
+    PROXMOX_TOKEN_VALUE = _token_secret
+else:
+    PROXMOX_TOKEN_NAME = os.getenv("PROXMOX_TOKEN_NAME", "")
+    PROXMOX_TOKEN_VALUE = os.getenv("PROXMOX_TOKEN_VALUE", "")
 PROXMOX_PASSWORD = os.getenv("PROXMOX_PASSWORD", "")
 PROXMOX_VERIFY_SSL = os.getenv("PROXMOX_VERIFY_SSL", "false").lower() == "true"
 # The Proxmox cluster CA (/etc/pve/pve-root-ca.pem on any node). Set, it turns verification on
@@ -51,7 +53,7 @@ _UNSAFE_PATH = re.compile(r"(?:^|/)\.{1,2}(?:/|$)|[?#\\]")
 TICKET_LIFETIME = 90 * 60
 
 
-def user_problems(user: str, token_name: str) -> list[str]:
+def user_problems(user: str, token_name: str, setting: str = "PROXMOX_TOKEN_NAME") -> list[str]:
     """Mistakes in the user and token name that Proxmox would only answer with a bare 401."""
     problems = []
     if "@" not in user:
@@ -60,10 +62,28 @@ def user_problems(user: str, token_name: str) -> list[str]:
             "(a Linux user on the node) or mcp@pve (a Proxmox VE user). For an API token it's the "
             "part before the ! in the token ID."
         )
-    if "!" in token_name or "@" in token_name:
+    if setting == "PROXMOX_TOKEN_ID":
+        # Never echo the value: someone may have pasted the secret into it.
+        if "=" in token_name:
+            problems.append(
+                "PROXMOX_TOKEN_ID contains '='. Put only the token ID there and the secret in "
+                "PROXMOX_TOKEN_SECRET."
+            )
+        elif "!" in token_name:
+            problems.append(
+                f"PROXMOX_TOKEN_ID belongs to the user {token_name.split('!')[0]!r}, not "
+                f"PROXMOX_USER={user!r}. Set PROXMOX_USER to the token's user."
+            )
+        elif "@" in token_name:
+            problems.append(
+                "PROXMOX_TOKEN_ID has a user but no token name. Use the full ID (root@pam!mcp) "
+                "or just the name (mcp)."
+            )
+    elif "!" in token_name or "@" in token_name:
         problems.append(
             f"PROXMOX_TOKEN_NAME={token_name!r} looks like a whole token ID. It's only the part "
-            "after the !: for root@pam!mcp, PROXMOX_USER=root@pam and PROXMOX_TOKEN_NAME=mcp."
+            "after the !: for root@pam!mcp, PROXMOX_USER=root@pam and PROXMOX_TOKEN_NAME=mcp "
+            "(or use PROXMOX_TOKEN_ID, which accepts the whole ID)."
         )
     return problems
 
@@ -76,7 +96,7 @@ def _validate_config() -> None:
     if not PROXMOX_USER:
         print("Error: PROXMOX_HOST and PROXMOX_USER must be set", file=sys.stderr)
         sys.exit(1)
-    problems = user_problems(PROXMOX_USER, PROXMOX_TOKEN_NAME)
+    problems = user_problems(PROXMOX_USER, PROXMOX_TOKEN_NAME, _TOKEN_ID_SETTING)
     if problems:
         print("\n".join(f"Error: {p}" for p in problems), file=sys.stderr)
         sys.exit(1)
@@ -84,7 +104,8 @@ def _validate_config() -> None:
     use_password = PROXMOX_PASSWORD
     if not use_token and not use_password:
         print(
-            "Error: Either PROXMOX_TOKEN_NAME+PROXMOX_TOKEN_VALUE or PROXMOX_PASSWORD must be set",
+            "Error: Either PROXMOX_TOKEN_ID+PROXMOX_TOKEN_SECRET (legacy: PROXMOX_TOKEN_NAME+"
+            "PROXMOX_TOKEN_VALUE) or PROXMOX_PASSWORD must be set",
             file=sys.stderr,
         )
         sys.exit(1)

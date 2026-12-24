@@ -40,8 +40,8 @@ server_params = StdioServerParameters(
     env={
         "PROXMOX_HOST": "192.168.1.100",
         "PROXMOX_USER": "root@pam",
-        "PROXMOX_TOKEN_NAME": "automation",
-        "PROXMOX_TOKEN_VALUE": "your-token-value",
+        "PROXMOX_TOKEN_ID": "automation",
+        "PROXMOX_TOKEN_SECRET": "your-token-value",
     },
 )
 

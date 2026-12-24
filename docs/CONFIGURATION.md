@@ -10,7 +10,7 @@ Every setting, then the toolsets that keep the tool list small, several clusters
 |---|:---:|---|---|
 | `PROXMOX_HOST` | ✅¹ | | Hostname or IP, **without** scheme or port (`192.168.1.100`, not `https://192.168.1.100:8006`) |
 | `PROXMOX_USER` | ✅¹ | | e.g. `root@pam`, `admin@pve` |
-| `PROXMOX_TOKEN_NAME` + `PROXMOX_TOKEN_VALUE` | one of | | API token auth (recommended) |
+| `PROXMOX_TOKEN_ID` + `PROXMOX_TOKEN_SECRET` | one of | | API token auth (recommended); see [token settings](#token-settings) |
 | `PROXMOX_PASSWORD` | one of | | Password auth |
 | `PROXMOX_PORT` | | `8006` | API port |
 | `PROXMOX_TLS_FINGERPRINT` | one of² | | Trust only the node certificate with this SHA-256 fingerprint (`AB:CD:…`, from the node's System > Certificates); see [TLS](../README.md#pin) |
@@ -34,6 +34,7 @@ Every setting, then the toolsets that keep the tool list small, several clusters
 | `PROXMOX_AUDIT_LOG` | | | File, or `stderr`, for a JSON-lines log of every write call; see [Audit log](../README.md#audit) |
 | `PROXMOX_DOTENV` | | `1` | `0` to skip loading `.env`, so only the environment configures the server |
 | `PROXMOX_AUDIT_READS` | | `false` | Log read calls too |
+| `PROXMOX_AUDIT_KEEP_DAYS` | | | Write one audit file per UTC day and delete those older than this many days. Unset: one file, never deleted |
 | `MCP_HTTP_ALLOW_NO_AUTH` | | `false` | HTTP entrypoint only: allow a non-loopback address with no token |
 | `PDM_HOST` | ✅¹ | | Proxmox Datacenter Manager hostname or IP; loads the `pdm` toolset. See [Datacenter Manager](../README.md#pdm) |
 | `PDM_PORT` | | `8443` | PDM API port |
@@ -48,6 +49,14 @@ Every setting, then the toolsets that keep the tool list small, several clusters
 ¹ Set `PROXMOX_HOST` (with `PROXMOX_USER` and a token or password) to talk to Proxmox VE directly, `PDM_HOST` to go through Datacenter Manager, or both.
 
 ² Since 3.0 the server checks the certificate before it sends a token, and won't start until one of these says how. Not sure which? Start it without any: the error shows the fingerprint your node presents, ready to paste once you've confirmed it on the node.
+
+<a id="token-settings"></a>
+
+### API token settings
+
+`PROXMOX_TOKEN_ID` takes either form: the full ID exactly as Proxmox shows it (`mcp@pve!automation`) or just the name (`automation`). A full ID must name the same user as `PROXMOX_USER`, or the server won't start. `PROXMOX_TOKEN_SECRET` is the token's secret.
+
+The older names `PROXMOX_TOKEN_NAME` (name only) and `PROXMOX_TOKEN_VALUE` still work. The two pairs are never mixed: if `PROXMOX_TOKEN_ID` or `PROXMOX_TOKEN_SECRET` is set, only those two are read.
 
 <a id="toolsets"></a>
 
@@ -99,13 +108,13 @@ Run one server per cluster, each under its own name. Every cluster then gets its
       "command": "uv",
       "args": ["--directory", "/absolute/path/to/proxmox-mcp-server", "run", "proxmox-mcp-server"],
       "env": { "PROXMOX_HOST": "10.0.10.5", "PROXMOX_USER": "root@pam",
-               "PROXMOX_TOKEN_NAME": "automation", "PROXMOX_TOKEN_VALUE": "lab-token" }
+               "PROXMOX_TOKEN_ID": "automation", "PROXMOX_TOKEN_SECRET": "lab-token" }
     },
     "proxmox-prod": {
       "command": "uv",
       "args": ["--directory", "/absolute/path/to/proxmox-mcp-server", "run", "proxmox-mcp-server"],
       "env": { "PROXMOX_HOST": "10.0.20.5", "PROXMOX_USER": "mcp@pve",
-               "PROXMOX_TOKEN_NAME": "readonly", "PROXMOX_TOKEN_VALUE": "prod-token",
+               "PROXMOX_TOKEN_ID": "readonly", "PROXMOX_TOKEN_SECRET": "prod-token",
                "PROXMOX_NO_DESTRUCTIVE": "true", "PROXMOX_PROTECTED_VMIDS": "100-110",
                "PROXMOX_TOOLSETS": "nodes,qemu,lxc,storage" }
     }
