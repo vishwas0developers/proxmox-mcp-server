@@ -42,6 +42,8 @@ dependencies = [
     # For the streamable-HTTP entrypoint; mcp already depends on both.
     "starlette>=1.7.0",
     "uvicorn>=0.54.0",
+    # DES for VNC console authentication (console.py); mcp already installs it.
+    "cryptography>=43",
 ]
 
 [project.urls]

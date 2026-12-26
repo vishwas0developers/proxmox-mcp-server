@@ -89,7 +89,7 @@ ALIASES = {"vms": "qemu", "vm": "qemu", "containers": "lxc", "ct": "lxc"}
 # These only GET, though their names do not start with get_/list_:
 _READS = {"vm_agent_exec_status", "wait_for_task", "dry_run"}
 # These POST (they open a console ticket), though their names start with get_:
-_WRITES = {"get_vm_vnc_proxy", "get_vm_spice_proxy"}
+_WRITES = {"get_vm_vnc_proxy", "get_vm_spice_proxy", "get_vm_screenshot"}
 
 # Writes that remove, stop, overwrite or irreversibly change something.
 _DESTRUCTIVE_PREFIXES = (
@@ -109,10 +109,12 @@ _DESTRUCTIVE_PREFIXES = (
 )
 _DESTRUCTIVE = {
     "node_shutdown",
+    "run_host_maintenance",  # installs updates, reboots the host
     "node_stopall",
     "bulk_shutdown_guests",
     "init_disk_gpt",
     "vm_agent_exec",
+    "send_vm_console_input",  # as powerful as exec: it types at the guest's console
     "vm_agent_set_user_password",
     "change_user_password",
     "relocate_ha_resource",  # stops the guest, then starts it elsewhere

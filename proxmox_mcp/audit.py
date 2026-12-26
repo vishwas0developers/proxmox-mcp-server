@@ -14,7 +14,8 @@ With PROXMOX_AUDIT_KEEP_DAYS set, each UTC day gets its own file beside the name
 (audit.jsonl -> audit-2026-01-31.jsonl) and older ones are deleted, by the date in the name.
 Nothing is renamed, so several server processes can share the folder.
 
-Redacted: secret-looking fields, some tools' own secret fields, and user:password in URLs.
+Redacted: secret-looking fields, some tools' own secret fields, user:password in URLs, and
+what send_vm_console_input types (only its length and the key names are kept).
 Values masked in the arguments are also masked in the error text. Free text (description,
 comment, ...) is logged as written.
 """
@@ -30,6 +31,8 @@ import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from . import console
 
 if sys.platform == "win32":
     import msvcrt
@@ -58,6 +61,7 @@ _TOOL_SECRETS: dict[str, frozenset[str]] = {
     "create_webhook_endpoint": frozenset({"header", "body"}),  # may hold Authorization headers
     "vm_agent_exec": frozenset({"input-data", "args"}),  # stdin and arguments, often a password
     "add_tfa": frozenset({"totp", "challenge"}),
+    "send_vm_console_input": frozenset({"text"}),  # a `text` outside steps, by mistake
     "create_user": frozenset({"keys"}),  # TFA keys
     "update_user": frozenset({"keys"}),
     "create_auth_domain": frozenset({"client-key"}),
@@ -75,7 +79,11 @@ def redact(value: Any, tool: str | None = None, masked: list[str] | None = None)
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():
-            if k in extra or _SECRET.search(str(k)):
+            if tool == "send_vm_console_input" and k == "steps":
+                out[k] = console.redact_steps(v, masked)
+            elif tool == "dry_run" and k == "arguments":  # logged when dry_run is switched off
+                out[k] = redact(v, str(value.get("tool")), masked)
+            elif k in extra or _SECRET.search(str(k)):
                 out[k] = "***"
                 if masked is not None:
                     masked.extend(_strings(v))

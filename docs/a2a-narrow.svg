@@ -15,9 +15,9 @@
     @keyframes a8 { 0%,8.00% { opacity: 0; transform: translateY(6px); } 9.33%,17.78% { opacity: 1; transform: translateY(0); } 19.11%,100% { opacity: 0; transform: translateY(0); } } .a8 { animation: a8 22.5s infinite; }
     @keyframes a9 { 0%,18.67% { opacity: 0; transform: translateX(24px); } 20.44%,38.00% { opacity: 1; transform: translateX(0); } 39.78%,100% { opacity: 0; transform: translateX(-24px); } } .a9 { animation: a9 22.5s infinite; }
     @keyframes a10 { 0%,20.89% { opacity: 0; transform: translateY(6px); } 22.22%,37.78% { opacity: 1; transform: translateY(0); } 39.11%,100% { opacity: 0; transform: translateY(0); } } .a10 { animation: a10 22.5s infinite; }
-    @keyframes a11 { 0%,21.33% { width: 0px; } 24.00%,100% { width: 37px; } } .a11 { animation: a11 22.5s infinite; }
+    @keyframes a11 { 0%,21.33% { width: 0px; } 24.00%,100% { width: 39px; } } .a11 { animation: a11 22.5s infinite; }
     @keyframes a12 { 0%,21.42% { opacity: 0; transform: translateY(6px); } 22.76%,37.78% { opacity: 1; transform: translateY(0); } 39.11%,100% { opacity: 0; transform: translateY(0); } } .a12 { animation: a12 22.5s infinite; }
-    @keyframes a13 { 0%,21.87% { width: 0px; } 24.53%,100% { width: 34px; } } .a13 { animation: a13 22.5s infinite; }
+    @keyframes a13 { 0%,21.87% { width: 0px; } 24.53%,100% { width: 36px; } } .a13 { animation: a13 22.5s infinite; }
     @keyframes a14 { 0%,21.96% { opacity: 0; transform: translateY(6px); } 23.29%,37.78% { opacity: 1; transform: translateY(0); } 39.11%,100% { opacity: 0; transform: translateY(0); } } .a14 { animation: a14 22.5s infinite; }
     @keyframes a15 { 0%,22.40% { width: 0px; } 25.07%,100% { width: 21px; } } .a15 { animation: a15 22.5s infinite; }
     @keyframes a16 { 0%,22.49% { opacity: 0; transform: translateY(6px); } 23.82%,37.78% { opacity: 1; transform: translateY(0); } 39.11%,100% { opacity: 0; transform: translateY(0); } } .a16 { animation: a16 22.5s infinite; }
@@ -90,7 +90,7 @@
     <text x="28" y="182" font-size="28" font-weight="800">agents</text>
     <text x="28" y="220" font-size="17" class="muted">agent-card.json is this server&#x27;s</text>
     <text x="28" y="244" font-size="17" class="muted">identity and capability manifest. It</text>
-    <text x="28" y="268" font-size="17" class="muted">lists all 374 Proxmox VE tools in 14</text>
+    <text x="28" y="268" font-size="17" class="muted">lists all 378 Proxmox VE tools in 14</text>
     <text x="28" y="292" font-size="17" class="muted">skill categories, plus the 89 Datacenter</text>
     <text x="28" y="316" font-size="17" class="muted">Manager tools, with authentication</text>
     <text x="28" y="340" font-size="17" class="muted">requirements and MCP protocol details.</text>
@@ -103,7 +103,7 @@
       <g class="a5"><text x="532" y="236" font-size="12" class="mono" style="fill:#8b96ad">&quot;protocol&quot;:</text><text x="676" y="236" font-size="12" class="mono" style="fill:#e6ebf5">{&quot;type&quot;: &quot;MCP&quot;, …}</text></g>
       <g class="a6"><text x="532" y="266" font-size="12" class="mono" style="fill:#8b96ad">&quot;authentication&quot;:</text><text x="676" y="266" font-size="12" class="mono" style="fill:#e6ebf5">[&quot;api_token&quot;, &quot;password&quot;]</text></g>
       <g class="a7"><text x="532" y="296" font-size="12" class="mono" style="fill:#8b96ad">&quot;skills&quot;:</text><text x="676" y="296" font-size="12" class="mono" style="fill:#d9c6ff">[… 15 categories]</text></g>
-      <g class="a8"><text x="532" y="326" font-size="12" class="mono" style="fill:#8b96ad">&quot;capabilities&quot;:</text><text x="676" y="326" font-size="12" class="mono" style="fill:#d9c6ff">463 tools</text></g>
+      <g class="a8"><text x="532" y="326" font-size="12" class="mono" style="fill:#8b96ad">&quot;capabilities&quot;:</text><text x="676" y="326" font-size="12" class="mono" style="fill:#d9c6ff">467 tools</text></g>
     </g>
   </g>
   <g class="a9" opacity="0">
@@ -117,10 +117,10 @@
     <text x="28" y="258" font-size="17" class="muted">Manager tools.</text>
     <circle cx="222.0" cy="702" r="5" fill="#3ec7ff"/>
     <g transform="translate(-468 288)">
-      <g class="a10"><text x="516" y="129" font-size="11" class="mono" style="fill:#e6ebf5">node</text><text x="696" y="129" font-size="11" text-anchor="end" style="fill:#8b96ad">50</text></g>
-      <rect class="a11" x="516" y="134" width="37" height="5" rx="2.5" fill="#3ec7ff"/>
-      <g class="a12"><text x="516" y="161" font-size="11" class="mono" style="fill:#e6ebf5">virtual_machine</text><text x="696" y="161" font-size="11" text-anchor="end" style="fill:#8b96ad">46</text></g>
-      <rect class="a13" x="516" y="166" width="34" height="5" rx="2.5" fill="#3ec7ff"/>
+      <g class="a10"><text x="516" y="129" font-size="11" class="mono" style="fill:#e6ebf5">node</text><text x="696" y="129" font-size="11" text-anchor="end" style="fill:#8b96ad">52</text></g>
+      <rect class="a11" x="516" y="134" width="39" height="5" rx="2.5" fill="#3ec7ff"/>
+      <g class="a12"><text x="516" y="161" font-size="11" class="mono" style="fill:#e6ebf5">virtual_machine</text><text x="696" y="161" font-size="11" text-anchor="end" style="fill:#8b96ad">48</text></g>
+      <rect class="a13" x="516" y="166" width="36" height="5" rx="2.5" fill="#3ec7ff"/>
       <g class="a14"><text x="516" y="193" font-size="11" class="mono" style="fill:#e6ebf5">container</text><text x="696" y="193" font-size="11" text-anchor="end" style="fill:#8b96ad">28</text></g>
       <rect class="a15" x="516" y="198" width="21" height="5" rx="2.5" fill="#3ec7ff"/>
       <g class="a16"><text x="516" y="225" font-size="11" class="mono" style="fill:#e6ebf5">storage</text><text x="696" y="225" font-size="11" text-anchor="end" style="fill:#8b96ad">14</text></g>

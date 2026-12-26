@@ -89,6 +89,11 @@ class DryRunClient:
                 changes[key] = {"from": old[key], "to": None}
         return changes
 
+    async def ssh(self, host: str, action: str) -> Any:
+        """A host maintenance command (host_maint.py): planned, never run."""
+        self.request_plan = {"method": "SSH", "host": host, "action": action}
+        raise Planned()
+
     # --- the ProxmoxClient interface ---
 
     async def request(self, method: str, path: str, *args: Any, **kwargs: Any) -> Any:
@@ -173,6 +178,8 @@ def result(
             "with a second request built from the first, which isn't shown."
         )
     out["note"] = note
+    if tool == "send_vm_console_input":  # the request only opens the console: show what follows
+        out["steps"] = audit.redact(args, tool)["steps"]
     return out
 
 

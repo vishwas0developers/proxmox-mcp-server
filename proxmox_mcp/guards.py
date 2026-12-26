@@ -6,11 +6,11 @@ migration, disk moves, deletion, guest-agent commands, HA changes, replication j
 attaching its disks to another guest (or importing from them), and deleting its volumes or
 backups. Reads are never blocked. Three writes stay allowed because they
 leave the guest as it is: cloning from it (only the new ID is checked), backing it up, and
-opening a console.
+opening a console or taking a screenshot of it. Typing into its console is refused.
 
 Node-wide and bulk power or migrate actions without an explicit guest list would include
-protected guests, so they are refused too. Whole-node shutdown and reboot (node_shutdown)
-are not covered.
+protected guests, so they are refused too. Whole-node shutdown and reboot (node_shutdown,
+run_host_maintenance) are not covered.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Any
 
 # Writes that do not change the guest named by `vmid`.
 _SOURCE_ONLY = {"clone_vm", "clone_container"}  # vmid is the source; newid is checked
-_HARMLESS = {"backup_vm", "get_vm_vnc_proxy", "get_vm_spice_proxy"}
+_HARMLESS = {"backup_vm", "get_vm_vnc_proxy", "get_vm_spice_proxy", "get_vm_screenshot"}
 # These act on every guest on a node (or every guest) when no list is given.
 _ALL_GUESTS_BY_DEFAULT = {
     "node_startall",

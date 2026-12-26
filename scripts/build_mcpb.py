@@ -71,7 +71,7 @@ SETTINGS: list[tuple[str, str, dict]] = [
         "default": False}),
     ("no_guest_exec", "PROXMOX_NO_GUEST_EXEC", {
         "type": "boolean", "title": "No commands inside guests",
-        "description": "Refuse guest-agent commands and file access, and console tickets",
+        "description": "Refuse guest-agent commands and file access, and console access",
         "default": False}),
     ("no_secrets", "PROXMOX_NO_SECRETS", {
         "type": "boolean", "title": "No credentials",

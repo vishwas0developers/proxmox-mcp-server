@@ -20,7 +20,9 @@ Every setting, then the toolsets that keep the tool list small, several clusters
 | `PROXMOX_INSECURE_TLS` | one of² | `false` | Don't check the certificate at all. Not recommended: anyone on the network path can read the token |
 | `PROXMOX_READ_ONLY` | | `false` | Refuse every write and advertise only read tools; see below |
 | `PROXMOX_TOOLSETS` | | all | Comma-separated API areas to load; see below |
-| `PROXMOX_NO_DESTRUCTIVE` | | `false` | Hide the 79 tools that delete, stop, wipe or roll back; see [Safety](#read-only) |
+| `PROXMOX_NO_DESTRUCTIVE` | | `false` | Hide the 81 tools that delete, stop, wipe or roll back; see [Safety](#read-only) |
+| `PROXMOX_MAINT_SSH_KEY` | | | Private key file for [host maintenance](SAFETY.md#host-maintenance) over SSH. Unset, `get_host_maintenance_status` and `run_host_maintenance` are hidden |
+| `PROXMOX_MAINT_SSH_HOST` | | host part of `PROXMOX_HOST` | Host that SSH connection goes to (user `root`, port 22) |
 | `PROXMOX_PROTECTED_VMIDS` | | | Guest IDs and ranges no tool may change, e.g. `100,101,9000-9010` |
 | `PROXMOX_NO_DELETE`, `PROXMOX_NO_GUEST_EXEC`, `PROXMOX_NO_SECRETS`, `PROXMOX_NO_POWER` | | `false` | Switch off one kind of action, by tool and by request; see [Switch off one kind of action](../README.md#gates) |
 | `PROXMOX_DENY_TOOLS` | | | Tools never to offer, by name or pattern, e.g. `vm_agent_exec,delete_*`; see [Deny single tools](../README.md#deny) |
@@ -64,7 +66,7 @@ The older names `PROXMOX_TOKEN_NAME` (name only) and `PROXMOX_TOKEN_VALUE` still
 
 ## 🎯 Toolsets: load only what you use
 
-Every tool the server advertises sits in the client's context on every turn, and all 374 schemas come to roughly 48k tokens. Set `PROXMOX_TOOLSETS` to the areas you need:
+Every tool the server advertises sits in the client's context on every turn, and all 378 schemas come to roughly 48k tokens. Set `PROXMOX_TOOLSETS` to the areas you need:
 
 ```bash
 PROXMOX_TOOLSETS=nodes,qemu,lxc,storage
@@ -72,12 +74,12 @@ PROXMOX_TOOLSETS=nodes,qemu,lxc,storage
 
 | Setting | Tools | Approx. tokens |
 |---|--:|--:|
-| all (default) | 374 | 48k |
-| `PROXMOX_NO_DESTRUCTIVE=true` | 295 | 38k |
-| `nodes,qemu,lxc,storage,cluster` | 190 | 27k |
-| `nodes,qemu,lxc,storage` | 140 | 21k |
-| `PROXMOX_READ_ONLY=true` | 160 | 14k |
-| `qemu` | 48 | 8k |
+| all (default) | 378 | 48k |
+| `PROXMOX_NO_DESTRUCTIVE=true` | 297 | 38k |
+| `nodes,qemu,lxc,storage,cluster` | 194 | 27k |
+| `nodes,qemu,lxc,storage` | 144 | 21k |
+| `PROXMOX_READ_ONLY=true` | 161 | 14k |
+| `qemu` | 50 | 8k |
 
 Every count includes `wait_for_task`, which loads with any selection, and `dry_run`, which loads with any write tool.
 
@@ -87,8 +89,8 @@ The names are `nodes`, `qemu`, `lxc`, `storage`, `cluster`, `access`, `firewall`
 
 Each tool tells the client what it does, through standard MCP annotations:
 
-- **`readOnlyHint: true`** on the 160 tools that only read, `dry_run` among them.
-- **`destructiveHint: true`** on the 78 that delete, stop, wipe, roll back, restore over, or run commands in a guest.
+- **`readOnlyHint: true`** on the 161 tools that only read, `dry_run` among them.
+- **`destructiveHint: true`** on the 81 that delete, stop, wipe, roll back, restore over, or run commands in a guest.
 - **`destructiveHint: false`** on the other writes, such as create, start or update.
 
 A test sends every tool through a recording client and checks its read-only label against the HTTP methods it sends, so the labels can't drift from the code.

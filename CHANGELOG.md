@@ -7,6 +7,16 @@ All notable changes to this project are documented here. The format is based on
 ## [Unreleased]
 
 ### Added
+- **Host maintenance over SSH.** `get_host_maintenance_status` and `run_host_maintenance` (update,
+  restart, attach-ssd2) run a restricted script on the host, for what the Proxmox API can't do.
+  Set `PROXMOX_MAINT_SSH_KEY`; without it both are hidden. See
+  [docs/SAFETY.md](docs/SAFETY.md#host-maintenance).
+- **VM console automation.** `get_vm_screenshot` returns a VM's screen as a PNG image, and
+  `send_vm_console_input` types text, presses keys and waits, with an optional screenshot after.
+  Input is marked destructive and refused for protected guests; both are off in read-only mode and
+  with `PROXMOX_NO_GUEST_EXEC` or `PROXMOX_NO_SECRETS`. The audit log records typed text only as
+  its length. See [docs/SAFETY.md](docs/SAFETY.md#console). `cryptography` is now a declared
+  dependency (it was already installed by `mcp`).
 - `PROXMOX_AUDIT_KEEP_DAYS`: the audit log goes to one file per UTC day, and files older than that
   many days are deleted. Unset, it stays one file that is never deleted.
 

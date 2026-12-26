@@ -26,6 +26,9 @@ Configuration (environment variables). Set PROXMOX_HOST, PDM_HOST, or both:
     PROXMOX_AUDIT_LOG        File (or "stderr") for a JSON-lines log of every write call
     PROXMOX_AUDIT_READS      Log read calls too (default: false)
     PROXMOX_AUDIT_KEEP_DAYS  Daily audit files, deleted after this many days (default: one file, kept)
+    PROXMOX_MAINT_SSH_KEY    Private key for host maintenance over SSH (see host_maint.py); unset:
+                             those tools are hidden
+    PROXMOX_MAINT_SSH_HOST   Host for that SSH connection (default: from PROXMOX_HOST)
     PDM_HOST, PDM_PORT, PDM_TOKEN_ID, PDM_TOKEN_SECRET, PDM_CA_BUNDLE, PDM_TLS_NAME, PDM_VERIFY_SSL,
     PDM_TLS_FINGERPRINT, PDM_INSECURE_TLS
                              Proxmox Datacenter Manager; loads the `pdm` toolset (see pdm_client.py)
@@ -35,6 +38,7 @@ Configuration (environment variables). Set PROXMOX_HOST, PDM_HOST, or both:
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import sys
@@ -49,6 +53,7 @@ from mcp.types import (
     CallToolResult,
     GetPromptRequestParams,
     GetPromptResult,
+    ImageContent,
     ListPromptsResult,
     ListResourcesResult,
     ListResourceTemplatesResult,
@@ -67,6 +72,7 @@ from . import (
     dryrun,
     gates,
     guards,
+    host_maint,
     pdm_client,
     prompts,
     registry,
@@ -110,7 +116,7 @@ try:
     PROTECTED = guards.parse_protected(os.getenv("PROXMOX_PROTECTED_VMIDS"))
     PDM_PROTECTED = guards.parse_pdm_protected(os.getenv("PDM_PROTECTED_GUESTS"))
     DENIED = registry.parse_deny(os.getenv("PROXMOX_DENY_TOOLS"))
-    GATED = gates.hidden(registry.all_tool_names())
+    GATED = gates.hidden(registry.all_tool_names()) | host_maint.hidden()
     audit.AUDIT_KEEP_DAYS = audit.parse_keep_days(os.getenv("PROXMOX_AUDIT_KEEP_DAYS"))
 except ValueError as e:
     print(f"Error: {e}", file=sys.stderr)
@@ -251,6 +257,7 @@ async def call_tool(name: str, arguments: Any, who: auth.Principal = auth.STDIO)
         "args": audit.redact(args, name, masked),
     }
     failed = False
+    image: bytes | None = None  # a PNG to return beside the JSON (a console screenshot)
     report = untrusted.Report()
     try:
         if planning and not name:
@@ -265,7 +272,8 @@ async def call_tool(name: str, arguments: Any, who: auth.Principal = auth.STDIO)
             raise ValueError(
                 f"Unknown or disabled tool: {name} (check PROXMOX_TOOLSETS; "
                 "PROXMOX_READ_ONLY, PROXMOX_NO_DESTRUCTIVE, PROXMOX_NO_DELETE, PROXMOX_NO_GUEST_EXEC, "
-                "PROXMOX_NO_SECRETS, PROXMOX_NO_POWER and PROXMOX_DENY_TOOLS hide tools)"
+                "PROXMOX_NO_SECRETS, PROXMOX_NO_POWER and PROXMOX_DENY_TOOLS hide tools, as does "
+                "a missing PROXMOX_MAINT_SSH_KEY for host maintenance)"
             )
         if not auth.allows(who.role, name):
             raise PermissionError(f"{name} is not allowed for {who.name} (role: {who.role})")
@@ -288,6 +296,11 @@ async def call_tool(name: str, arguments: Any, who: auth.Principal = auth.STDIO)
         else:
             result = await _run(mod, name, args, target, is_pdm, wait, entry)
             entry["outcome"] = "ok"
+        if name in host_maint.NAMES:
+            ran = result.get("request") or result.get("data") or {}
+            entry.update({k: ran[k] for k in ("host", "exit_code") if k in ran})
+        if isinstance(result, dict) and isinstance(result.get("image"), bytes):
+            image = result.pop("image")
         result, report = untrusted.inspect(result)
         text = _dump(result)
         if report.suspicious:
@@ -297,18 +310,29 @@ async def call_tool(name: str, arguments: Any, who: auth.Principal = auth.STDIO)
         entry["outcome"] = "refused" if isinstance(e, PermissionError) else "error"
         # Some exceptions have no message; an empty error string tells the client nothing.
         entry["error"] = str(e) or type(e).__name__
-        text = _dump({"error": entry["error"], "tool": name})
+        payload = {"error": entry["error"], "tool": name}
+        if isinstance(e, host_maint.HostMaintError):
+            entry.update(host=e.host, exit_code=e.exit_code)
+            if e.output:
+                payload, report = untrusted.inspect({**payload, "out-data": e.output})
+                if report.suspicious:
+                    entry["untrusted"] = [path for path, _ in report.suspicious]
+        text = _dump(payload)
     if audit.enabled() and (audit.AUDIT_READS or not registry.is_read_only(name)):
         entry["ms"] = round((time.monotonic() - started) * 1000)
         if "error" in entry:
             entry["error"] = audit.scrub(entry["error"], masked)
         audit.record(entry)
-    content = [TextContent(type="text", text=text)]
-    note = None if failed else untrusted.notice(report)
+    content: list[Any] = [TextContent(type="text", text=text)]
+    note = untrusted.notice(report)
     if note:
         # After the JSON: clients that parse content[0] keep working; the instructions sent at
         # connect tell the model to look for it.
         content.append(TextContent(type="text", text=note))
+    if image and not failed:
+        data = base64.b64encode(image).decode()
+        content.insert(1, ImageContent(type="image", data=data, mime_type="image/png"))
+        content.append(TextContent(type="text", text=untrusted.SCREEN_NOTE))
     return CallToolResult(content=content, is_error=failed)
 
 

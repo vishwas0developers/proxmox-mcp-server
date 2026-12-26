@@ -4,12 +4,13 @@ PROXMOX_NO_DESTRUCTIVE.
     PROXMOX_NO_DELETE      Deleting anything: guests, snapshots, storage, users, rules, ... and
                            wiping or unlinking disks
     PROXMOX_NO_GUEST_EXEC  Running commands or reading/writing files inside a guest (QEMU guest
-                           agent), setting a guest user's password, and opening a console
+                           agent), setting a guest user's password, and opening a console (including seeing
+                           its screen and typing into it)
     PROXMOX_NO_SECRETS     Creating or setting credentials: API tokens (their secret is returned
                            once), passwords, TFA, custom certificates and keys, ACME accounts,
                            ACME DNS plugins (their API credentials), and console tickets
     PROXMOX_NO_POWER       Starting, stopping, shutting down, rebooting, resetting, suspending or
-                           resuming guests and nodes, waking nodes, and creating, restoring or
+                           resuming guests and nodes, host maintenance over SSH, waking nodes, and creating, restoring or
                            rolling back with start=1
 
 Each switch works twice, so one tool can't do another's job behind its back:
@@ -55,6 +56,8 @@ _GUEST_EXEC = {
     "vm_agent_set_user_password",
     "get_vm_vnc_proxy",
     "get_vm_spice_proxy",
+    "get_vm_screenshot",
+    "send_vm_console_input",
 }
 
 _SECRETS = {
@@ -70,13 +73,15 @@ _SECRETS = {
     "setup_acme_cloudflare",
     "get_vm_vnc_proxy",
     "get_vm_spice_proxy",
+    "get_vm_screenshot",  # both open a console ticket
+    "send_vm_console_input",
 }
 
 _POWER = {
     "start_vm", "stop_vm", "shutdown_vm", "reboot_vm", "reset_vm", "suspend_vm", "resume_vm",
     "start_container", "stop_container", "shutdown_container", "reboot_container",
     "suspend_container", "resume_container",
-    "node_shutdown", "node_startall", "node_stopall", "node_suspendall", "wakeonlan",
+    "node_shutdown", "run_host_maintenance", "node_startall", "node_stopall", "node_suspendall", "wakeonlan",
     "bulk_start_guests", "bulk_shutdown_guests", "bulk_suspend_guests",
     "pdm_pve_start_guest", "pdm_pve_stop_guest", "pdm_pve_shutdown_guest", "pdm_pve_resume_vm",
 }  # fmt: skip
@@ -135,6 +140,7 @@ _RULES: dict[str, list[tuple[str, re.Pattern[str]]]] = {
         ("POST", re.compile(_GUEST + r"(?:/status)?/(?:start|stop|shutdown|reboot|reset|suspend|resume)$")),
         ("POST", re.compile(r"^/nodes/[^/]+/(?:status|startall|stopall|suspendall|wakeonlan)$")),
         ("POST", re.compile(r"^/cluster/bulk-action/guest/(?:start|shutdown|suspend)$")),
+        ("SSH", re.compile(r"^/host-maint/")),  # not an API request: see host_maint.py
     ],
 }  # fmt: skip
 

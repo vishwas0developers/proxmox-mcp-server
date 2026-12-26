@@ -99,7 +99,7 @@ Each new site meets every line, or says in its pull request why a line doesn't a
 ## What this site added over m0n0
 
 - The ry-ops mark and ry-ops.dev links, the live star count, Star buttons and share links.
-- A second, generated page: a searchable reference of all 463 tools, with its own ItemList.
+- A second, generated page: a searchable reference of all 467 tools, with its own ItemList.
 - HowTo and BreadcrumbList structured data, `llms-full.txt` and `tools.json`.
 - Light and dark mode with a remembered toggle; m0n0 is one scheme.
 - Inline SVG art driven by CSS that follows the theme and has a designed still frame, instead

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" aria-labelledby="t d">
-  <title id="t">374 tools in 14 toolsets across the Proxmox VE API</title>
-  <desc id="d">A tile map of the server&#x27;s tools by API area, bigger tiles for more tools: Nodes 50, Cluster &amp; HA 50, QEMU VMs 46, Access control 33, Ceph 33, Firewall 31, LXC containers 28, Notifications 23, Disks 17, ACME &amp; certs 19, SDN 16, Storage &amp; backup 14, Appliances 7, Pools 5, plus wait_for_task and dry_run, which every toolset loads: 374 in all. Each tile names its toolset. Then everything but nodes, qemu, lxc and storage dims, and the count drops to 140: what PROXMOX_TOOLSETS=nodes,qemu,lxc,storage loads.</desc>
+  <title id="t">378 tools in 14 toolsets across the Proxmox VE API</title>
+  <desc id="d">A tile map of the server&#x27;s tools by API area, bigger tiles for more tools: Nodes 52, Cluster &amp; HA 50, QEMU VMs 48, Access control 33, Ceph 33, Firewall 31, LXC containers 28, Notifications 23, Disks 17, ACME &amp; certs 19, SDN 16, Storage &amp; backup 14, Appliances 7, Pools 5, plus wait_for_task and dry_run, which every toolset loads: 378 in all. Each tile names its toolset. Then everything but nodes, qemu, lxc and storage dims, and the count drops to 144: what PROXMOX_TOOLSETS=nodes,qemu,lxc,storage loads.</desc>
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #e6ebf5; }
     .muted { fill: #8b96ad; }
@@ -35,31 +35,31 @@
   <rect width="960" height="480" rx="20" fill="#0f1420"/>
   <text x="30" y="56" font-size="28" font-weight="800">The whole Proxmox VE API</text>
   <g class="sa"><text x="30" y="84" font-size="15" class="muted">Each area is a toolset. Bigger tile, more tools. Load only what you need.</text></g>
-  <g class="sb alt"><text x="30" y="84" font-size="14" class="mono"><tspan style="fill:#ffc48a">PROXMOX_TOOLSETS=nodes,qemu,lxc,storage</tspan><tspan class="muted"> → 140 tools</tspan></text></g>
-  <g class="sa"><text x="930" y="62" text-anchor="end" font-size="44" font-weight="800" style="fill:#ff8a1f">374</text>
+  <g class="sb alt"><text x="30" y="84" font-size="14" class="mono"><tspan style="fill:#ffc48a">PROXMOX_TOOLSETS=nodes,qemu,lxc,storage</tspan><tspan class="muted"> → 144 tools</tspan></text></g>
+  <g class="sa"><text x="930" y="62" text-anchor="end" font-size="44" font-weight="800" style="fill:#ff8a1f">378</text>
   <text x="930" y="84" text-anchor="end" font-size="13" class="muted">tools · 14 toolsets + wait_for_task, dry_run</text></g>
-  <g class="sb alt"><text x="930" y="62" text-anchor="end" font-size="44" font-weight="800" style="fill:#ff8a1f">140</text>
+  <g class="sb alt"><text x="930" y="62" text-anchor="end" font-size="44" font-weight="800" style="fill:#ff8a1f">144</text>
   <text x="930" y="84" text-anchor="end" font-size="13" class="muted">tools · 4 toolsets + wait_for_task, dry_run</text></g>
   <g class="t0">
-    <rect x="30" y="112" width="304" height="104" rx="12" fill="#3ec7ff" fill-opacity=".12" stroke="#3ec7ff" stroke-opacity=".7"/>
+    <rect x="30" y="112" width="308" height="104" rx="12" fill="#3ec7ff" fill-opacity=".12" stroke="#3ec7ff" stroke-opacity=".7"/>
     <text x="44" y="138" font-size="15" font-weight="700">Nodes</text>
-    <text x="322" y="139" text-anchor="end" font-size="20" font-weight="800" style="fill:#3ec7ff">50</text>
-    <text x="322" y="154" text-anchor="end" font-size="10" class="mono muted">nodes</text>
+    <text x="326" y="139" text-anchor="end" font-size="20" font-weight="800" style="fill:#3ec7ff">52</text>
+    <text x="326" y="154" text-anchor="end" font-size="10" class="mono muted">nodes</text>
     <text x="44" y="204" font-size="11" class="mono" style="fill:#3ec7ff" opacity=".85">get_node_kernel</text><text x="44" y="189" font-size="11" class="mono" style="fill:#3ec7ff" opacity=".85">get_node_status</text>
   </g>
   <g class="dim"><g class="t1">
-    <rect x="340" y="112" width="304" height="104" rx="12" fill="#b58cff" fill-opacity=".12" stroke="#b58cff" stroke-opacity=".7"/>
-    <text x="354" y="138" font-size="15" font-weight="700">Cluster &amp; HA</text>
-    <text x="632" y="139" text-anchor="end" font-size="20" font-weight="800" style="fill:#b58cff">50</text>
-    <text x="632" y="154" text-anchor="end" font-size="10" class="mono muted">cluster</text>
-    <text x="354" y="204" font-size="11" class="mono" style="fill:#b58cff" opacity=".85">create_ha_rule</text><text x="354" y="189" font-size="11" class="mono" style="fill:#b58cff" opacity=".85">get_cluster_resources</text>
+    <rect x="344" y="112" width="296" height="104" rx="12" fill="#b58cff" fill-opacity=".12" stroke="#b58cff" stroke-opacity=".7"/>
+    <text x="358" y="138" font-size="15" font-weight="700">Cluster &amp; HA</text>
+    <text x="628" y="139" text-anchor="end" font-size="20" font-weight="800" style="fill:#b58cff">50</text>
+    <text x="628" y="154" text-anchor="end" font-size="10" class="mono muted">cluster</text>
+    <text x="358" y="204" font-size="11" class="mono" style="fill:#b58cff" opacity=".85">create_ha_rule</text><text x="358" y="189" font-size="11" class="mono" style="fill:#b58cff" opacity=".85">get_cluster_resources</text>
   </g></g>
   <g class="t2">
-    <rect x="650" y="112" width="280" height="104" rx="12" fill="#ff8a1f" fill-opacity=".12" stroke="#ff8a1f" stroke-opacity=".7"/>
-    <text x="664" y="138" font-size="15" font-weight="700">QEMU VMs</text>
-    <text x="918" y="139" text-anchor="end" font-size="20" font-weight="800" style="fill:#ff8a1f">46</text>
+    <rect x="646" y="112" width="284" height="104" rx="12" fill="#ff8a1f" fill-opacity=".12" stroke="#ff8a1f" stroke-opacity=".7"/>
+    <text x="660" y="138" font-size="15" font-weight="700">QEMU VMs</text>
+    <text x="918" y="139" text-anchor="end" font-size="20" font-weight="800" style="fill:#ff8a1f">48</text>
     <text x="918" y="154" text-anchor="end" font-size="10" class="mono muted">qemu</text>
-    <text x="664" y="204" font-size="11" class="mono" style="fill:#ff8a1f" opacity=".85">vm_agent_exec</text><text x="664" y="189" font-size="11" class="mono" style="fill:#ff8a1f" opacity=".85">migrate_vm</text><text x="664" y="174" font-size="11" class="mono" style="fill:#ff8a1f" opacity=".85">clone_vm</text>
+    <text x="660" y="204" font-size="11" class="mono" style="fill:#ff8a1f" opacity=".85">vm_agent_exec</text><text x="660" y="189" font-size="11" class="mono" style="fill:#ff8a1f" opacity=".85">migrate_vm</text><text x="660" y="174" font-size="11" class="mono" style="fill:#ff8a1f" opacity=".85">clone_vm</text>
   </g>
   <g class="dim"><g class="t3">
     <rect x="30" y="222" width="302" height="90" rx="12" fill="#3ddc84" fill-opacity=".12" stroke="#3ddc84" stroke-opacity=".7"/>

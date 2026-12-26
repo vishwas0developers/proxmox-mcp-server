@@ -1,6 +1,6 @@
 {
   "name": "proxmox-mcp-server",
-  "description": "AI agent for managing Proxmox Virtual Environment infrastructure. Provides 374 tools covering nearly the full Proxmox VE API, plus 89 Proxmox Datacenter Manager tools for many clusters and Backup Servers through one PDM: VMs, containers, storage and backup, clustering and HA, access control, firewall, disks, Ceph, ACME certificates, SDN, notifications, resource pools and appliance deployment.",
+  "description": "AI agent for managing Proxmox Virtual Environment infrastructure. Provides 378 tools covering nearly the full Proxmox VE API, plus 89 Proxmox Datacenter Manager tools for many clusters and Backup Servers through one PDM: VMs, containers, storage and backup, clustering and HA, access control, firewall, disks, Ceph, ACME certificates, SDN, notifications, resource pools and appliance deployment.",
   "version": "3.1.3",
   "url": "https://github.com/ry-ops/proxmox-mcp-server",
   "protocol": {
@@ -489,6 +489,24 @@
           "inputs": [
             "node",
             "command"
+          ],
+          "read_only": false,
+          "destructive": true
+        },
+        {
+          "name": "get_host_maintenance_status",
+          "description": "Host updates and maintenance state, over the restricted SSH key.",
+          "inputs": [
+            "action (optional)"
+          ],
+          "read_only": true,
+          "destructive": false
+        },
+        {
+          "name": "run_host_maintenance",
+          "description": "Maintain the Proxmox host over the restricted SSH key: update, restart (takes all guests offline) or attach-ssd2.",
+          "inputs": [
+            "action"
           ],
           "read_only": false,
           "destructive": true
@@ -1177,6 +1195,28 @@
           ],
           "read_only": false,
           "destructive": false
+        },
+        {
+          "name": "get_vm_screenshot",
+          "description": "See a running VM's screen: returns it as a PNG image, over the VNC console.",
+          "inputs": [
+            "node",
+            "vmid"
+          ],
+          "read_only": false,
+          "destructive": false
+        },
+        {
+          "name": "send_vm_console_input",
+          "description": "Type on a VM's console keyboard over VNC (US layout).",
+          "inputs": [
+            "node",
+            "vmid",
+            "steps",
+            "screenshot (optional)"
+          ],
+          "read_only": false,
+          "destructive": true
         },
         {
           "name": "get_vm_cloudinit",

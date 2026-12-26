@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from proxmox_mcp import registry
+from proxmox_mcp import console, registry
 
 ALL, HANDLERS = registry.build(list(registry.TOOLSETS), read_only=False)
 DUMMY = {"string": "x", "integer": 1, "number": 1, "boolean": True, "array": [], "object": {}}
@@ -27,7 +27,18 @@ REAL_ARGS = {
     "rule": "keep-apart",
     "resources": "vm:100,vm:101",
     "nodes": "pve01:2,pve02",
+    "steps": [{"key": "enter"}],
 }
+
+
+@pytest.fixture(autouse=True)
+def no_console(monkeypatch):
+    """The console tools send vncproxy, then talk VNC (tests/test_console.py covers that)."""
+
+    async def session(*args):
+        return 1, 1, b""
+
+    monkeypatch.setattr(console, "_session", session)
 
 
 class RecordingClient:
@@ -76,9 +87,11 @@ OS_DEPLOY = {"deploy_ubuntu_vm", "deploy_kali_vm", "deploy_pdm_vm", "deploy_wind
 
 
 # dry_run is dispatched by the server to another tool's handler; tests/test_dry_run.py covers it.
-@pytest.mark.parametrize(
-    "tool", [t for t in ALL if t.name not in OS_DEPLOY | {"dry_run"}], ids=lambda t: t.name
-)
+# The host maintenance tools use SSH, not the API; tests/test_host_maint.py covers them.
+NO_HTTP = OS_DEPLOY | {"dry_run", "get_host_maintenance_status", "run_host_maintenance"}
+
+
+@pytest.mark.parametrize("tool", [t for t in ALL if t.name not in NO_HTTP], ids=lambda t: t.name)
 async def test_read_only_label_matches_http_methods(tool):
     """A tool labelled read-only must only GET; any other tool must send a write."""
     props = tool.input_schema.get("properties", {})

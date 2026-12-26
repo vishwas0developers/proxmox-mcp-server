@@ -7,3 +7,6 @@ host, a token and switches like PROXMOX_READ_ONLY) would otherwise change what t
 import os
 
 os.environ["PROXMOX_DOTENV"] = "0"
+# No test may reach a real host over SSH.
+os.environ.pop("PROXMOX_MAINT_SSH_KEY", None)
+os.environ.pop("PROXMOX_MAINT_SSH_HOST", None)

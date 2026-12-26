@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from .. import host_maint
 from ..client import ProxmoxClient
 
 NODE = {"type": "string", "description": "Node name (e.g. pve01)"}
@@ -501,6 +502,42 @@ TOOLS = [
         },
     },
     {
+        "name": "get_host_maintenance_status",
+        "description": (
+            "Host updates and maintenance state, over the restricted SSH key. status (default) "
+            "reports it, e.g. to follow an update; check also refreshes the package index on the "
+            "host first."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": list(host_maint.ACTIONS["get_host_maintenance_status"]),
+                    "default": "status",
+                }
+            },
+        },
+    },
+    {
+        "name": "run_host_maintenance",
+        "description": (
+            "Maintain the Proxmox host over the restricted SSH key: update installs package "
+            "updates (returns at once; follow it with get_host_maintenance_status), restart "
+            "reboots the host and takes all guests offline, attach-ssd2 sets up the second SSD."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": list(host_maint.ACTIONS["run_host_maintenance"]),
+                }
+            },
+            "required": ["action"],
+        },
+    },
+    {
         "name": "node_startall",
         "description": "Start all VMs and containers on a node.",
         "inputSchema": {
@@ -925,6 +962,12 @@ async def handle(name: str, args: dict[str, Any], client: ProxmoxClient) -> Any:
 
     elif name == "node_shutdown":
         return await client.post(f"/nodes/{node}/status", {"command": args["command"]})
+
+    elif name == "get_host_maintenance_status":
+        return await host_maint.run(client, name, args.get("action") or "status")
+
+    elif name == "run_host_maintenance":
+        return await host_maint.run(client, name, args.get("action"))
 
     elif name == "node_startall":
         data = {}

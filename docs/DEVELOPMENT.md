@@ -22,6 +22,8 @@ proxmox_mcp/
 ├── tasks.py         waiting for Proxmox tasks
 ├── prompts.py       MCP prompts: built-in workflows
 ├── resources.py     MCP resources: read-only cluster views
+├── console.py       VM screen and keyboard over VNC: screenshot and input
+├── host_maint.py    host updates and restart over a restricted SSH key
 ├── client.py        Proxmox API client: token/password auth, ticket renewal, read-only guard
 └── tools/           one module per API area:
                      nodes, qemu, lxc, storage, cluster, access, firewall,
@@ -36,6 +38,7 @@ QUICKSTART.md · SETUP.md · USAGE.md · CHANGELOG.md
 ## Dependencies
 - **`mcp`** (>=2.3, <3): the MCP SDK. It serves both the handshake protocol (2024-11-05 to 2025-11-25) and the stateless 2026-07-28 protocol, so older and newer clients both connect.
 - **`httpx`**: the async HTTP client.
+- **`cryptography`**: DES for VNC console authentication. `mcp` already depends on it.
 - **`python-dotenv`**: loads `.env`.
 - **`starlette`** and **`uvicorn`**: serve the HTTP entrypoint. `mcp` already depends on both.
 
